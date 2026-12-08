@@ -40,8 +40,9 @@
         <div class="field" id="territory-search-field">
           <label for="territory-search">Territoire</label>
           <div class="autocomplete">
-            <input type="search" id="territory-search" placeholder="Nom, code INSEE, code postal ou SIREN">
-            <ul id="territory-suggestions" class="suggestions" hidden></ul>
+            <input type="search" id="territory-search" placeholder="Nom, code INSEE, code postal ou SIREN"
+                   role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="territory-suggestions">
+            <ul id="territory-suggestions" class="suggestions" role="listbox" aria-label="Territoires trouvés" hidden></ul>
           </div>
           <div id="territory-selected" class="selected-territory"></div>
         </div>
@@ -126,13 +127,13 @@
         <table id="results-table">
           <thead>
             <tr>
-              <th><button type="button" id="sort-header" class="sort-header">Images <span id="sort-indicator">▼</span></button></th>
+              <th><button type="button" id="sort-header" class="sort-header">Images <span id="sort-indicator" aria-hidden="true">▼</span></button></th>
               <th>Séquence</th>
               <th>Prise de vue</th>
-              <th><button type="button" id="created-sort-header" class="sort-header" title="Trier par date de mise en ligne">Mise en ligne <span id="created-sort-indicator" class="inactive">▼</span></button></th>
+              <th><button type="button" id="created-sort-header" class="sort-header" title="Trier par date de mise en ligne">Mise en ligne <span id="created-sort-indicator" class="inactive" aria-hidden="true">▼</span></button></th>
               <th>Contributeur</th>
               <th>Tags existants</th>
-              <th><button type="button" id="instance-sort-header" class="sort-header" title="Trier par instance (A → Z, Z → A, sans tri)">Instance <span id="instance-sort-indicator" class="inactive">▲</span></button></th>
+              <th><button type="button" id="instance-sort-header" class="sort-header" title="Trier par instance (A → Z, Z → A, sans tri)">Instance <span id="instance-sort-indicator" class="inactive" aria-hidden="true">▲</span></button></th>
               <th></th>
             </tr>
           </thead>

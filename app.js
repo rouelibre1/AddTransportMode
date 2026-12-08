@@ -385,32 +385,63 @@ async function loadTerritoryGeometry(territory) {
   return { ...territory, geometry: data.contour, bbox: bboxOfGeometry(data.contour) };
 }
 
+/* Liste de suggestions au modèle ARIA « combobox » : le focus reste dans le champ,
+ * ↑/↓ déplacent l'option active (aria-activedescendant), Entrée la choisit. */
+let suggestionItems = [];
+let activeSuggestion = -1;
+
 function showSuggestions(items) {
   els.suggestions.innerHTML = '';
+  suggestionItems = items;
+  activeSuggestion = -1;
+  els.territorySearch.removeAttribute('aria-activedescendant');
   if (!items.length) {
     const li = document.createElement('li');
     li.className = 'empty';
+    li.setAttribute('role', 'option');
+    li.setAttribute('aria-disabled', 'true');
     li.textContent = 'Aucun résultat';
     els.suggestions.append(li);
   }
-  for (const item of items) {
+  items.forEach((item, i) => {
     const li = document.createElement('li');
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.textContent = item.label + ' ';
+    li.id = `territory-option-${i}`;
+    li.setAttribute('role', 'option');
+    li.setAttribute('aria-selected', 'false');
+    li.textContent = item.label + ' ';
     const hint = document.createElement('span');
     hint.className = 'hint';
     hint.textContent = item.hint;
-    btn.append(hint);
-    btn.addEventListener('click', () => selectTerritory(item));
-    li.append(btn);
+    li.append(hint);
+    // mousedown : évite que le champ perde le focus avant le choix
+    li.addEventListener('mousedown', (e) => e.preventDefault());
+    li.addEventListener('click', () => selectTerritory(item));
     els.suggestions.append(li);
-  }
+  });
   els.suggestions.hidden = false;
+  els.territorySearch.setAttribute('aria-expanded', 'true');
+}
+
+function setActiveSuggestion(index) {
+  const options = els.suggestions.querySelectorAll('[role="option"]:not([aria-disabled])');
+  if (!options.length) return;
+  activeSuggestion = (index + options.length) % options.length;
+  options.forEach((li, i) => {
+    const on = i === activeSuggestion;
+    li.classList.toggle('active', on);
+    li.setAttribute('aria-selected', String(on));
+    if (on) {
+      els.territorySearch.setAttribute('aria-activedescendant', li.id);
+      li.scrollIntoView({ block: 'nearest' });
+    }
+  });
 }
 
 function hideSuggestions() {
   els.suggestions.hidden = true;
+  activeSuggestion = -1;
+  els.territorySearch.setAttribute('aria-expanded', 'false');
+  els.territorySearch.removeAttribute('aria-activedescendant');
 }
 
 async function selectTerritory(item) {
@@ -434,7 +465,7 @@ async function selectTerritory(item) {
 const onTerritoryInput = debounce(async () => {
   const type = els.territoryType.value;
   const query = els.territorySearch.value;
-  if (query.trim().length < 2) { hideSuggestions(); return; }
+  if (query.trim().length < 2) { suggestionItems = []; hideSuggestions(); return; }
   try {
     const items = await searchTerritories(type, query);
     // ignore les réponses obsolètes
@@ -881,8 +912,8 @@ function addDateRangeRow(container, from = '', to = '') {
     if (!container.children.length) addDateRangeRow(container);
     render();
   });
-  fromInput.addEventListener('input', render);
-  toInput.addEventListener('input', render);
+  fromInput.addEventListener('input', renderSoon);
+  toInput.addEventListener('input', renderSoon);
   wrapper.append(fromLabel, toLabel, remove);
   container.append(wrapper);
 }
@@ -1063,6 +1094,13 @@ function render() {
   els.createdSortIndicator.classList.toggle('inactive', state.primarySort !== 'created');
   els.instanceSortIndicator.textContent = state.instanceSort === 'desc' ? '▼' : '▲';
   els.instanceSortIndicator.classList.toggle('inactive', !state.instanceSort);
+  // aria-sort sur une seule colonne : la clé de tri la plus externe (l'instance si elle est triée)
+  const ariaSort = { asc: 'ascending', desc: 'descending' };
+  const outer = state.instanceSort ? 'instance' : state.primarySort;
+  const sortDirs = { count: els.sortOrder.value, created: state.createdSort, instance: state.instanceSort };
+  for (const [key, header] of [['count', els.sortHeader], ['created', els.createdSortHeader], ['instance', els.instanceSortHeader]]) {
+    header.closest('th').setAttribute('aria-sort', key === outer ? ariaSort[sortDirs[key]] : 'none');
+  }
   els.instanceFilterSummary.textContent = multiSelectSummary(els.instanceOptions, state.excludedInstances);
   els.yearFilterSummary.textContent = multiSelectSummary(els.yearOptions, state.excludedYears);
   updateRecheckOpenedButton();
@@ -1169,6 +1207,11 @@ function render() {
     }
     tr.addEventListener('mouseenter', () => highlightRow(row.id, true));
     tr.addEventListener('mouseleave', () => highlightRow(row.id, false));
+    // même surbrillance quand on parcourt les liens et boutons de la ligne au clavier
+    tr.addEventListener('focusin', () => highlightRow(row.id, true));
+    tr.addEventListener('focusout', (e) => {
+      if (!tr.contains(e.relatedTarget)) highlightRow(row.id, false);
+    });
     fragment.append(tr);
   }
   els.tbody.append(fragment);
@@ -1207,12 +1250,25 @@ els.territoryType.addEventListener('change', () => {
   els.territorySelected.textContent = '';
   state.territory = null;
   territoryLayer.clearLayers();
+  suggestionItems = [];
   hideSuggestions();
 });
 
 els.territorySearch.addEventListener('input', onTerritoryInput);
 els.territorySearch.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') hideSuggestions();
+  const open = !els.suggestions.hidden;
+  if (e.key === 'Escape') {
+    hideSuggestions();
+  } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    if (!suggestionItems.length) return;
+    e.preventDefault();
+    if (!open) showSuggestions(suggestionItems);
+    const step = e.key === 'ArrowDown' ? 1 : -1;
+    setActiveSuggestion(activeSuggestion === -1 && step < 0 ? -1 : activeSuggestion + step);
+  } else if (e.key === 'Enter' && open && activeSuggestion >= 0) {
+    e.preventDefault(); // ne lance pas la recherche : choisit le territoire
+    selectTerritory(suggestionItems[activeSuggestion]);
+  }
 });
 document.addEventListener('click', (e) => {
   if (!e.target.closest('.autocomplete')) hideSuggestions();
@@ -1226,8 +1282,10 @@ els.cancelBtn.addEventListener('click', () => {
   if (state.abort) state.abort.abort();
 });
 
-els.minImages.addEventListener('input', render);
-els.maxImages.addEventListener('input', render);
+// Saisie au clavier : un seul rendu une fois la frappe terminée, pas un par touche.
+const renderSoon = debounce(render, 200);
+els.minImages.addEventListener('input', renderSoon);
+els.maxImages.addEventListener('input', renderSoon);
 els.sortOrder.addEventListener('change', () => {
   state.primarySort = 'count';
   render();

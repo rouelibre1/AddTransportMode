@@ -51,7 +51,7 @@ main {
 .field select {
   width: 100%;
   padding: .45rem .55rem;
-  border: 1px solid #b8c2cc;
+  border: 1px solid #7b8794;
   border-radius: 5px;
   font: inherit;
 }
@@ -69,24 +69,19 @@ main {
   padding: 0;
   list-style: none;
   background: #fff;
-  border: 1px solid #b8c2cc;
+  border: 1px solid #7b8794;
   border-radius: 5px;
   max-height: 260px;
   overflow-y: auto;
   box-shadow: 0 4px 10px rgba(0,0,0,.12);
 }
-.suggestions li button {
-  display: block;
-  width: 100%;
-  text-align: left;
+.suggestions li[role="option"]:not(.empty) {
   padding: .45rem .6rem;
-  border: 0;
-  background: none;
-  font: inherit;
   cursor: pointer;
 }
-.suggestions li button:hover,
-.suggestions li button:focus { background: #e8eef5; }
+.suggestions li[role="option"]:not(.empty):hover,
+.suggestions li.active { background: #e8eef5; }
+.suggestions li.active { box-shadow: inset 0 0 0 2px #1f3a5f; }
 .suggestions .hint { color: #66737f; font-size: .85em; }
 .suggestions .empty { padding: .45rem .6rem; color: #66737f; }
 
@@ -147,18 +142,19 @@ tr.rechecked-ok td, tr.has-transport td { background: #e6f4ea; }
   margin-right: .4rem;
 }
 .row-actions button {
-  border: 1px solid #b8c2cc;
+  border: 1px solid #7b8794;
   background: #fff;
   border-radius: 4px;
   cursor: pointer;
   padding: .1rem .4rem;
+  min-height: 24px;
 }
 
 .field-label { display: block; font-weight: 600; margin-bottom: .3rem; font-size: .9rem; }
 .field.inline input[type="date"] {
   width: auto;
   padding: .45rem .55rem;
-  border: 1px solid #b8c2cc;
+  border: 1px solid #7b8794;
   border-radius: 5px;
   font: inherit;
 }
@@ -169,7 +165,7 @@ tr.rechecked-ok td, tr.has-transport td { background: #e6f4ea; }
   cursor: pointer;
   min-width: 12rem;
   padding: .45rem 1.8rem .45rem .55rem;
-  border: 1px solid #b8c2cc;
+  border: 1px solid #7b8794;
   border-radius: 5px;
   background: #fff;
   position: relative;
@@ -184,7 +180,7 @@ tr.rechecked-ok td, tr.has-transport td { background: #e6f4ea; }
   max-height: 300px;
   overflow-y: auto;
   background: #fff;
-  border: 1px solid #b8c2cc;
+  border: 1px solid #7b8794;
   border-radius: 5px;
   box-shadow: 0 4px 10px rgba(0,0,0,.12);
   padding: .4rem .6rem;
@@ -194,11 +190,12 @@ tr.rechecked-ok td, tr.has-transport td { background: #e6f4ea; }
   white-space: nowrap;
   font: inherit;
   font-size: .8em;
-  border: 1px solid #b8c2cc;
+  border: 1px solid #7b8794;
   background: #fff;
   border-radius: 4px;
   cursor: pointer;
   padding: .1rem .4rem;
+  min-height: 24px;
 }
 .multi-select-options label {
   display: flex;
@@ -209,21 +206,22 @@ tr.rechecked-ok td, tr.has-transport td { background: #e6f4ea; }
   padding: .15rem 0;
 }
 .multi-select-options input { width: auto; margin: 0; }
-.sort-header .inactive { opacity: .3; }
+.sort-header .inactive { opacity: .45; }
 
 .date-ranges-block { margin-top: .9rem; }
 .date-ranges-block .hint { font-weight: normal; color: #66737f; }
 .date-range { display: flex; gap: .5rem; align-items: center; margin-bottom: .4rem; flex-wrap: wrap; }
 .date-range input[type="date"] {
   padding: .35rem .5rem;
-  border: 1px solid #b8c2cc;
+  border: 1px solid #7b8794;
   border-radius: 5px;
   font: inherit;
 }
 .small-btn {
+  min-height: 24px;
   font: inherit;
   font-size: .9em;
-  border: 1px solid #b8c2cc;
+  border: 1px solid #7b8794;
   background: #fff;
   border-radius: 4px;
   cursor: pointer;
