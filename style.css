@@ -9,12 +9,14 @@
   --color-surface: #fff;
   --color-surface-sunken: #f0f3f6;
   --color-hover: #e8eef5;
+  --color-pressed: #d5dfeb;
   --color-divider: #e3e7eb;
   --color-neutral-soft: #e3e7eb;
   --color-control-border: #7b8794;   /* ≥ 3:1 sur blanc (WCAG 1.4.11) */
 
   /* Marque */
   --color-brand: #1f3a5f;
+  --color-brand-hover: #2b4d7a;
   --color-on-brand: #fff;
   --color-on-brand-tint: rgba(255, 255, 255, .15);
 
@@ -29,6 +31,10 @@
   --color-map-territory: var(--color-brand);
   --color-map-sequence: #c2410c;
   --color-map-sequence-active: #d97706;
+
+  /* Contrôles */
+  --control-height: 2.4rem;
+  --focus-ring: 2px solid var(--color-brand);
 
   /* Ombres */
   --shadow-panel: 0 1px 3px rgba(0, 0, 0, .12);
@@ -242,7 +248,7 @@ tr.rechecked-ok td, tr.has-transport td { background: var(--color-success-bg); }
   white-space: nowrap;
   padding: .15rem 0;
 }
-.multi-select-options input { width: auto; margin: 0; }
+.field.inline .multi-select-options input { width: auto; margin: 0; }
 .sort-header .inactive { opacity: .45; }
 
 .date-ranges-block { margin-top: .9rem; }
@@ -266,3 +272,50 @@ tr.rechecked-ok td, tr.has-transport td { background: var(--color-success-bg); }
 }
 .small-btn:disabled { opacity: .5; cursor: default; }
 .results-actions { margin-top: .9rem; display: flex; flex-wrap: wrap; gap: .5rem; }
+
+/* ------------------------------------------------------------------ */
+/* États interactifs                                                   */
+/* ------------------------------------------------------------------ */
+
+/* Focus clavier : un seul anneau, aux couleurs de l'app, seulement au clavier. */
+:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+.suggestions li:focus-visible,
+.multi-select summary:focus-visible { outline-offset: 1px; }
+
+/* Bouton principal */
+button#search-btn:hover:not(:disabled) { background: var(--color-brand-hover); }
+button#search-btn:active:not(:disabled) { background: var(--color-brand); }
+
+/* Boutons secondaires : même retour partout. */
+button#cancel-btn:hover { background: var(--color-pressed); }
+.small-btn:hover:not(:disabled),
+.row-actions button:hover:not(:disabled),
+.multi-select-actions button:hover,
+.multi-select summary:hover {
+  background: var(--color-hover);
+  border-color: var(--color-brand);
+}
+.small-btn:active:not(:disabled),
+.row-actions button:active:not(:disabled),
+.multi-select-actions button:active,
+button#cancel-btn:active { background: var(--color-pressed); }
+.row-actions button:disabled { opacity: .6; cursor: wait; }
+
+.sort-header:hover { color: var(--color-brand); }
+.sort-header:hover .inactive { opacity: .8; }
+
+/* Barre de filtres : tous les contrôles à la même hauteur. */
+.results-toolbar input[type="number"],
+.results-toolbar select,
+.results-toolbar summary,
+.date-range-adders .small-btn,
+.date-range input[type="date"] { min-height: var(--control-height); }
+.multi-select summary { display: flex; align-items: center; }
+.date-range-adders { display: flex; gap: .5rem; }
+
+/* Résumé des résultats */
+.summary-main { display: block; font-size: 1rem; }
+.summary-detail { display: block; margin-top: .15rem; font-size: .85rem; color: var(--color-ink-subtle); }

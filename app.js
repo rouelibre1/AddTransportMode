@@ -115,6 +115,11 @@ const MAP_COLORS = {
   sequenceActive: cssVar('--color-map-sequence-active'),
 };
 
+// Emprises des séquences : contour seul au repos (les remplissages superposés masquaient le fond
+// de carte) ; remplissage transparent gardé pour que tout le rectangle reste survolable.
+const SEQUENCE_STYLE = { color: MAP_COLORS.sequence, weight: 1, fillOpacity: 0 };
+const SEQUENCE_STYLE_ACTIVE = { color: MAP_COLORS.sequenceActive, weight: 3, fillColor: MAP_COLORS.sequenceActive, fillOpacity: 0.15 };
+
 // Défilement animé seulement si l'utilisateur n'a pas demandé à réduire les animations.
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const scrollBehavior = () => (reducedMotion.matches ? 'auto' : 'smooth');
@@ -922,13 +927,27 @@ function addDateRangeRow(container, from = '', to = '') {
   remove.setAttribute('aria-label', 'Supprimer cette plage de dates');
   remove.addEventListener('click', () => {
     wrapper.remove();
-    if (!container.children.length) addDateRangeRow(container);
+    syncDateRangeBlock(container);
+    // le focus revient sur la plage précédente, ou sur le bouton d'ajout s'il n'en reste aucune
+    const last = container.querySelector('.date-range:last-child .range-from');
+    (last || dateRangeAddButton(container)).focus();
     render();
   });
   fromInput.addEventListener('input', renderSoon);
   toInput.addEventListener('input', renderSoon);
   wrapper.append(fromLabel, toLabel, remove);
   container.append(wrapper);
+  syncDateRangeBlock(container);
+  return fromInput;
+}
+
+/** Le bloc d'une liste de plages n'est affiché que s'il contient au moins une plage. */
+function syncDateRangeBlock(container) {
+  container.closest('.date-ranges-block').hidden = !container.children.length;
+}
+
+function dateRangeAddButton(container) {
+  return container === els.dateRanges ? els.addDateRange : els.addUploadDateRange;
 }
 
 /** Plages renseignées (au moins une borne). */
@@ -1087,7 +1106,9 @@ function highlightRow(id, on) {
   const tr = els.tbody.querySelector(`tr[data-id="${CSS.escape(id)}"]`);
   if (tr) tr.classList.toggle('highlight', on);
   const rect = rectangles.get(id);
-  if (rect) rect.setStyle(on ? { color: MAP_COLORS.sequenceActive, weight: 3 } : { color: MAP_COLORS.sequence, weight: 1 });
+  if (!rect) return;
+  rect.setStyle(on ? SEQUENCE_STYLE_ACTIVE : SEQUENCE_STYLE);
+  if (on) rect.bringToFront();
 }
 
 function zoomTo(row) {
@@ -1125,13 +1146,20 @@ function render() {
     const withTransport = state.rows.filter((r) => r.hasTransport).length;
     const withoutTransport = state.rows.length - withTransport;
     const transportPart = state.transportToCheck.length
-      ? `${nf.format(state.transportToCheck.length)} séquence(s) de l’emprise ont déjà un tag transport= (pas encore vérifiées précisément).`
-      : `${nf.format(withTransport)} séquence(s) de la zone ont déjà un tag transport=${state.showTransport ? '' : ' (masquées)'}.`;
-    els.summary.textContent =
-      `${nf.format(rows.length)} séquence(s) affichée(s) (${nf.format(totalImages)} images). `
-      + `${nf.format(withoutTransport)} séquence(s) sans transport= dans ${where}. `
-      + transportPart
-      + (s.precise ? '' : ' Sélection basée sur l’emprise des séquences (sans vérification précise).');
+      ? `${nf.format(state.transportToCheck.length)} de l’emprise ont déjà transport= (pas encore vérifiées précisément)`
+      : `${nf.format(withTransport)} avec transport=${state.showTransport ? '' : ' (masquées)'}`;
+    // Deux niveaux : ce qui est affiché (en gras), puis le détail de la zone (plus discret).
+    const main = document.createElement('strong');
+    main.className = 'summary-main';
+    main.textContent = `${nf.format(rows.length)} séquence(s) affichée(s) · ${nf.format(totalImages)} images`;
+    const detail = document.createElement('span');
+    detail.className = 'summary-detail';
+    detail.textContent = [
+      `${nf.format(withoutTransport)} sans transport= dans ${where}`,
+      transportPart,
+      s.precise ? '' : 'sélection par emprise, sans vérification précise',
+    ].filter(Boolean).join(' · ');
+    els.summary.replaceChildren(main, detail);
   }
 
   els.tbody.innerHTML = '';
@@ -1235,7 +1263,7 @@ function render() {
   for (const row of rows.slice(0, MAX_MAP_RECTANGLES)) {
     if (!row.bbox) continue;
     const [minx, miny, maxx, maxy] = row.bbox;
-    const rect = L.rectangle([[miny, minx], [maxy, maxx]], { color: MAP_COLORS.sequence, weight: 1, fillOpacity: 0.05 });
+    const rect = L.rectangle([[miny, minx], [maxy, maxx]], SEQUENCE_STYLE);
     rect.bindTooltip(`${row.title} — ${row.count === null ? '?' : nf.format(row.count)} images`);
     rect.on('mouseover', () => highlightRow(row.id, true));
     rect.on('mouseout', () => highlightRow(row.id, false));
@@ -1305,10 +1333,8 @@ els.sortOrder.addEventListener('change', () => {
 });
 els.yearAll.addEventListener('click', () => setAllOptions(els.yearOptions, state.excludedYears, true));
 els.yearNone.addEventListener('click', () => setAllOptions(els.yearOptions, state.excludedYears, false));
-els.addDateRange.addEventListener('click', () => addDateRangeRow(els.dateRanges));
-addDateRangeRow(els.dateRanges);
-els.addUploadDateRange.addEventListener('click', () => addDateRangeRow(els.uploadDateRanges));
-addDateRangeRow(els.uploadDateRanges);
+els.addDateRange.addEventListener('click', () => addDateRangeRow(els.dateRanges).focus());
+els.addUploadDateRange.addEventListener('click', () => addDateRangeRow(els.uploadDateRanges).focus());
 els.recheckOpened.addEventListener('click', recheckOpenedRows);
 els.toggleTransport.addEventListener('click', toggleTransport);
 els.instanceAll.addEventListener('click', () => setAllOptions(els.instanceOptions, state.excludedInstances, true));
