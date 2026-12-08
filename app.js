@@ -107,13 +107,25 @@ const state = {
 /* Carte                                                               */
 /* ------------------------------------------------------------------ */
 
+// Couleurs de la carte : lues dans les variables de style.css (une seule source de vérité).
+const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const MAP_COLORS = {
+  territory: cssVar('--color-map-territory'),
+  sequence: cssVar('--color-map-sequence'),
+  sequenceActive: cssVar('--color-map-sequence-active'),
+};
+
+// Défilement animé seulement si l'utilisateur n'a pas demandé à réduire les animations.
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const scrollBehavior = () => (reducedMotion.matches ? 'auto' : 'smooth');
+
 const map = L.map('map').setView([46.6, 2.4], 6);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19,
   attribution: '&copy; contributeurs <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
 }).addTo(map);
 const territoryLayer = L.geoJSON(null, {
-  style: { color: '#1f3a5f', weight: 2, fillOpacity: 0.05 },
+  style: { color: MAP_COLORS.territory, weight: 2, fillOpacity: 0.05 },
 }).addTo(map);
 const sequencesLayer = L.layerGroup().addTo(map);
 const rectangles = new Map(); // id -> L.Rectangle
@@ -907,6 +919,7 @@ function addDateRangeRow(container, from = '', to = '') {
   remove.className = 'small-btn';
   remove.textContent = '✕';
   remove.title = 'Supprimer cette plage';
+  remove.setAttribute('aria-label', 'Supprimer cette plage de dates');
   remove.addEventListener('click', () => {
     wrapper.remove();
     if (!container.children.length) addDateRangeRow(container);
@@ -1074,14 +1087,14 @@ function highlightRow(id, on) {
   const tr = els.tbody.querySelector(`tr[data-id="${CSS.escape(id)}"]`);
   if (tr) tr.classList.toggle('highlight', on);
   const rect = rectangles.get(id);
-  if (rect) rect.setStyle(on ? { color: '#d97706', weight: 3 } : { color: '#c2410c', weight: 1 });
+  if (rect) rect.setStyle(on ? { color: MAP_COLORS.sequenceActive, weight: 3 } : { color: MAP_COLORS.sequence, weight: 1 });
 }
 
 function zoomTo(row) {
   if (!row.bbox) return;
   const [minx, miny, maxx, maxy] = row.bbox;
   map.fitBounds([[miny, minx], [maxy, maxx]], { padding: [30, 30], maxZoom: 18 });
-  document.getElementById('map').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  document.getElementById('map').scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
 }
 
 function render() {
@@ -1222,13 +1235,13 @@ function render() {
   for (const row of rows.slice(0, MAX_MAP_RECTANGLES)) {
     if (!row.bbox) continue;
     const [minx, miny, maxx, maxy] = row.bbox;
-    const rect = L.rectangle([[miny, minx], [maxy, maxx]], { color: '#c2410c', weight: 1, fillOpacity: 0.05 });
+    const rect = L.rectangle([[miny, minx], [maxy, maxx]], { color: MAP_COLORS.sequence, weight: 1, fillOpacity: 0.05 });
     rect.bindTooltip(`${row.title} — ${row.count === null ? '?' : nf.format(row.count)} images`);
     rect.on('mouseover', () => highlightRow(row.id, true));
     rect.on('mouseout', () => highlightRow(row.id, false));
     rect.on('click', () => {
       const tr = els.tbody.querySelector(`tr[data-id="${CSS.escape(row.id)}"]`);
-      if (tr) tr.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (tr) tr.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
     });
     rect.addTo(sequencesLayer);
     rectangles.set(row.id, rect);
