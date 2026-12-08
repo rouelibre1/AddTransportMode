@@ -790,6 +790,8 @@ const NO_DATE = 'sans-date';
 function fillMultiSelect(container, entries, excluded) {
   const values = new Set(entries.map((e) => e.value));
   for (const v of [...excluded]) if (!values.has(v)) excluded.delete(v);
+  // Les cases sont recréées : on remet le focus sur celle qui l'avait (navigation au clavier).
+  const focused = container.contains(document.activeElement) ? document.activeElement.value : null;
   container.innerHTML = '';
   for (const entry of entries) {
     const label = document.createElement('label');
@@ -804,6 +806,7 @@ function fillMultiSelect(container, entries, excluded) {
     });
     label.append(box, `${entry.label} (${nf.format(entry.count)})`);
     container.append(label);
+    if (entry.value === focused) box.focus();
   }
 }
 

@@ -18,7 +18,8 @@ header code { background: rgba(255,255,255,.15); padding: 0 .3em; border-radius:
 
 main {
   display: grid;
-  grid-template-columns: minmax(300px, 380px) 1fr;
+  /* minmax(0, …) : sans cela, la colonne prend la largeur minimale du tableau de résultats */
+  grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
   grid-template-areas:
     "form map"
     "results results";
@@ -30,7 +31,7 @@ main {
 #results-panel { grid-area: results; }
 
 @media (max-width: 800px) {
-  main { grid-template-columns: 1fr; grid-template-areas: "form" "map" "results"; }
+  main { grid-template-columns: minmax(0, 1fr); grid-template-areas: "form" "map" "results"; }
 }
 
 .panel {
